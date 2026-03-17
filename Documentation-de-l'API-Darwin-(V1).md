@@ -2,7 +2,8 @@
 
 Cette API gère l'authentification des joueurs pour le projet Darwin. Elle utilise **Express**, **PostgreSQL** pour le stockage, et **JSON Web Tokens (JWT)** pour la gestion des sessions.
 
-**Base URL (Production) :** `http://37.59.111.34:12000` **ou** `http://ikdeksmp.fr:12000`
+**Base URL (Production) :** `http://37.59.111.34:12000` **ou** `http://ikdeksmp.fr:12000`  
+
 **Base URL (Local) :** `http://localhost:3000`
 
 ---
