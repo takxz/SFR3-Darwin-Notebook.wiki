@@ -4,8 +4,6 @@ Cette API gère l'authentification des joueurs pour le projet Darwin. Elle utili
 
 **Base URL (Production) :** `http://37.59.111.34:12000` **ou** `http://ikdeksmp.fr:12000`  
 
-**Base URL (Local) :** `http://localhost:3000`
-
 ---
 
 ## 1. Authentification
