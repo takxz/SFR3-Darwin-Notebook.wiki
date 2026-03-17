@@ -1,42 +1,67 @@
-------------------------------------------------------------------------------------------------------------------------------------
-| Événement (URL/Route) | Méthode (Sens) | Paramètres (Params)                               | Rendu Espéré / Effet                                                                        |
-------------------------------------------------------------------------------------------------------------------------------------
-| connection            | Système (In)   | N/A                                               | Ajoute le joueur à Redis. Émet `playerCount` à tous.                                        |
-| disconnect            | Système (In)   | N/A                                               | Retire le joueur. Émet `playerDisconnected` à l'adversaire et `playerCount` à tous.          |
-------------------------------------------------------------------------------------------------------------------------------------
-| findMatch             | Client -> Srv  | Aucun                                             | Recherche un match. Émet `matchFound` (si trouvé) ou `waitingForMatch` (en attente).         |
-| playerReady           | Client -> Srv  | Aucun                                             | Marque le joueur comme prêt. Émet `battleStart` une fois que les deux joueurs sont prêts.    |
-| playerAction          | Client -> Srv  | { action: 'ATTACK' | 'DEFEND' | 'HEAL' }           | Calcule l'action. Émet `gameUpdate` avec les nouveaux PV, le tour suivant et les logs.      |
-| getPlayerCount        | Client -> Srv  | Aucun                                             | Demande le nombre de joueurs. Émet `playerCount` uniquement au demandeur.                   |
-------------------------------------------------------------------------------------------------------------------------------------
-| matchFound            | Srv -> Client  | { roomId: string, players: object }               | Informe les deux joueurs qu'un adversaire a été trouvé et envoie l'état initial du combat.   |
-| waitingForMatch       | Srv -> Client  | Aucun                                             | Informe le joueur qu'il est seul en file d'attente.                                         |
-| battleStart           | Srv -> Client  | { turn: string }                                  | Démarre officiellement le combat et indique qui commence.                                   |
-| gameUpdate            | Srv -> Client  | { players, turn, lastLog, result }                | Mise à jour après chaque action : HP, tour, message de log et résultat final si jeu fini.    |
-| playerDisconnected    | Srv -> Client  | Aucun                                             | Informe l'adversaire que le combat est abandonné par déconnexion.                            |
-| playerCount           | Srv -> Client  | number                                            | Met à jour le compteur de joueurs connectés sur l'interface.                                |
-| error                 | Srv -> Client  | message: string                                   | Message d'erreur (ex: "Pas votre tour !").                                                   |
-------------------------------------------------------------------------------------------------------------------------------------
+## 📡 Événements Système & Connexion
 
-Structure de l'État de Combat (Battle State) :
+| Événement | Sens | Paramètres | Effet / Rendu Espéré |
+| :--- | :--- | :--- | :--- |
+| `connection` | Entrant | N/A | Ajoute le joueur à Redis. Émet `playerCount` à tous les clients. |
+| `disconnect` | Entrant | N/A | Retire le joueur de la file et du store. Émet `playerDisconnected` à l'adversaire et met à jour `playerCount`. |
+
+## 🕹️ Événements Client vers Serveur (Requêtes)
+
+| Événement | Paramètres | Description |
+| :--- | :--- | :--- |
+| `findMatch` | Aucun | Entre en file d'attente. Émet `matchFound` (si opposant trouvé) ou `waitingForMatch`. |
+| `playerReady` | Aucun | Signale que le joueur est chargé. Émet `battleStart` quand les deux sont prêts. |
+| `playerAction` | `{ action: 'ATTACK' \| 'DEFEND' \| 'HEAL' }` | Exécute une compétence de combat. Émet `gameUpdate`. |
+| `getPlayerCount`| Aucun | Demande manuelle du nombre de joueurs. Répond via `playerCount`. |
+
+## 📢 Événements Serveur vers Client (Réponses/Mises à jour)
+
+| Événement | Données (Payload) | Usage |
+| :--- | :--- | :--- |
+| `matchFound` | `{ roomId: string, players: object }` | Informe que le combat commence et envoie les données initiales. |
+| `waitingForMatch`| Aucun | Confirmation de mise en file d'attente. |
+| `battleStart` | `{ turn: string }` | Déclenche l'affichage de l'interface de combat et indique qui commence. |
+| `gameUpdate` | `{ players, turn, lastLog, result }` | Mise à jour de l'état (PV, inventaire) après chaque action. |
+| `playerDisconnected`| Aucun | Notifie que l'adversaire a quitté, mettant fin au combat. |
+| `playerCount` | `number` | Met à jour le compteur global de joueurs connectés. |
+| `error` | `string` | Message d'erreur applicatif (ex: "Pas votre tour !"). |
+
+---
+
+## 🏗️ Structure de l'État de Combat (Battle State)
+
+L'objet envoyé lors d'un `gameUpdate` ou `matchFound` suit cette structure :
+
+```json
 {
-    roomId: "battle_idA_idB",
-    players: {
-        "socket_id": {
-            hp: 100,
-            maxHp: 100,
-            inventory: { potion: 3 },
-            action: 'IDLE' | 'ATTACK' | 'HIT' | 'HEAL' | 'DEATH'
-        }
+  "roomId": "battle_socketIdA_socketIdB",
+  "players": {
+    "socket_id_1": {
+      "hp": 85,
+      "maxHp": 100,
+      "inventory": { "potion": 2 },
+      "action": "ATTACK"
     },
-    turn: "socket_id_du_joueur_actif",
-    logs: ["Message 1", "Message 2", ...]
+    "socket_id_2": {
+      "hp": 100,
+      "maxHp": 100,
+      "inventory": { "potion": 3 },
+      "action": "HIT"
+    }
+  },
+  "turn": "socket_id_1",
+  "logs": ["Joueur A attaque (-15 PV)", "Le combat commence !"],
+  "result": null // Devient { winner: id, loser: id } à la fin
 }
+```
 
-Détails des Actions :
-- ATTACK : Inflige entre 10 et 20 de dégâts à l'adversaire.
-- DEFEND : (Action à implémenter pour réduire les dégâts, actuellement simple log).
-- HEAL   : Consomme une potion (si > 0) et soigne 30 PV.
-- Action : 'HIT' et 'DEATH' sont des états visuels envoyés pour l'animation côté client.
+## ⚔️ Détails des Actions de Combat
 
+| Action | Effet Technique | Note |
+| :--- | :--- | :--- |
+| **ATTACK** | -10 à -20 PV à l'adversaire | L'attaquant passe en `ATTACK`, la cible en `HIT`. |
+| **DEFEND** | Log uniquement | Réduction de dégâts à implémenter. |
+| **HEAL** | +30 PV (max 100) | Consomme 1 potion de l'inventaire. |
 
+---
+*Note : Toutes les données sont persistées dans **Redis** pour permettre le clustering (multi-instances Node.js).*
