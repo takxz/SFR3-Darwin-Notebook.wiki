@@ -1,0 +1,1 @@
+EXPO_PUBLIC_SKIP_AUTH=true npx expo start -c
