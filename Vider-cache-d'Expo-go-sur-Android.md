@@ -1,5 +1,3 @@
-# Vider le cache d'Expo Go
- 
 Pour vider le cache d'**Expo Go** sur Android, suivre les étapes suivantes :
  
 1. Aller dans les **Paramètres** du téléphone
