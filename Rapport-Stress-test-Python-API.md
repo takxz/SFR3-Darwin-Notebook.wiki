@@ -20,11 +20,9 @@ Résultats (test de 3 minutes):
 * environ 14% d'échecs
 * 4,4 secondes par requêtes
 
-Métrique            | Valeur (Global) | Valeur (Succès uniquement)
-Moyenne (avg)       | 719.37 ms       | 585.1 ms
-Médiane (med)       | 906.56 ms       | 45.95 ms
-Percentile 90 (p90) | 1.57 s          |  1.5 s
-Maximum (max)       | 2.16 s          | 2.1 s
+
+<img width="576" height="125" alt="image" src="https://github.com/user-attachments/assets/8ee9fa7b-efd1-4d48-9c93-9cf9f154c157" />
+
 
 En moyenne, un VU met 23 secondes a faire un cycle complet.
 
